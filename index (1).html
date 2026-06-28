@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UX/UI Аудит — tulsu.ru</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1f2435;
+    --border: #2a3047;
+    --accent: #5b6ef5;
+    --accent2: #a78bfa;
+    --warn: #f59e42;
+    --danger: #f05b6b;
+    --ok: #34d399;
+    --text: #e8eaf0;
+    --muted: #7b84a3;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+
+  .hero {
+    background: linear-gradient(135deg, #0f1117 0%, #161c30 60%, #1a1535 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 64px 0 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(91,110,245,.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    display: inline-block;
+    background: rgba(91,110,245,.15);
+    border: 1px solid rgba(91,110,245,.35);
+    color: var(--accent2);
+    font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+    padding: 4px 14px; border-radius: 20px; margin-bottom: 20px;
+  }
+  .hero h1 { font-family: var(--font-display); font-size: clamp(28px,5vw,52px); font-weight: 700; line-height: 1.15; margin-bottom: 12px; }
+  .hero h1 span { color: var(--accent); }
+  .hero-sub { color: var(--muted); font-size: 16px; margin-bottom: 36px; }
+  .hero-stats { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat-val { font-family: var(--font-display); font-size: 36px; font-weight: 700; line-height: 1; }
+  .stat-val.danger { color: var(--danger); }
+  .stat-val.warn   { color: var(--warn); }
+  .stat-val.ok     { color: var(--ok); }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .06em; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 56px 0; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: none; }
+  .section-tag { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  h2 { font-family: var(--font-display); font-size: 28px; font-weight: 700; margin-bottom: 32px; color: var(--text); }
+
+  /* SCORE */
+  .score-row { display: flex; align-items: center; gap: 48px; flex-wrap: wrap; }
+  .ring-wrap { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-num { font-family: var(--font-display); font-size: 34px; font-weight: 700; color: var(--ok); line-height: 1; }
+  .ring-max { font-size: 13px; color: var(--muted); }
+  .score-bars { flex: 1; min-width: 260px; }
+  .bar-item { margin-bottom: 16px; }
+  .bar-label { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 13px; }
+  .bar-label span:last-child { color: var(--muted); }
+  .bar-track { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+  .bar-fill.low  { background: var(--danger); }
+  .bar-fill.mid  { background: var(--warn); }
+  .bar-fill.high { background: var(--ok); }
+
+  /* JOURNEY */
+  .journey { display: flex; gap: 0; overflow-x: auto; padding-bottom: 8px; }
+  .journey::-webkit-scrollbar { height: 4px; }
+  .journey::-webkit-scrollbar-track { background: var(--surface2); }
+  .journey::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .step { flex: 1; min-width: 160px; position: relative; cursor: pointer; }
+  .step-head {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px 12px 0 0; padding: 16px 16px 12px; text-align: center;
+    transition: border-color .2s;
+  }
+  .step:not(:first-child) .step-head { border-left: none; border-radius: 0; }
+  .step:first-child .step-head { border-radius: 12px 0 0 0; }
+  .step:last-child .step-head { border-radius: 0 12px 0 0; }
+  .step.active .step-head { border-color: var(--accent); background: rgba(91,110,245,.07); }
+  .step-icon { font-size: 22px; margin-bottom: 6px; }
+  .step-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .step-emotion { height: 5px; margin: 0; background: var(--surface2); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+  .step.active .step-emotion { border-color: var(--accent); }
+  .emotion-bar { height: 100%; transition: background .3s; }
+  .step-body {
+    background: var(--surface2); border: 1px solid var(--border); border-top: none;
+    border-radius: 0 0 12px 12px; padding: 14px 16px; font-size: 12.5px;
+    color: var(--muted); min-height: 90px; display: none;
+  }
+  .step:first-child .step-body { border-radius: 0 0 0 12px; }
+  .step:last-child .step-body { border-radius: 0 0 12px 0; }
+  .step.active .step-body { display: block; border-color: var(--accent); color: var(--text); }
+  .step-body ul { list-style: none; padding: 0; }
+  .step-body li { padding: 3px 0; }
+  .step-body li::before { content: '✓ '; color: var(--ok); }
+  .step-body li.bad::before { content: '⚠ '; color: var(--warn); }
+  .step-body li.crit::before { content: '✕ '; color: var(--danger); }
+
+  /* ISSUES */
+  .issues-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .issue-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: border-color .2s, transform .2s; }
+  .issue-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .issue-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .issue-title { font-weight: 600; font-size: 14px; flex: 1; margin-right: 10px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+  .badge.crit { background: rgba(240,91,107,.15); color: var(--danger); border: 1px solid rgba(240,91,107,.3); }
+  .badge.warn { background: rgba(245,158,66,.15); color: var(--warn); border: 1px solid rgba(245,158,66,.3); }
+  .badge.low  { background: rgba(52,211,153,.12); color: var(--ok); border: 1px solid rgba(52,211,153,.3); }
+  .issue-desc { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .issue-fix { background: rgba(91,110,245,.08); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; font-size: 12.5px; color: var(--accent2); }
+  .issue-fix strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; color: var(--accent); }
+
+  /* HEURISTICS */
+  .heur-table { width: 100%; border-collapse: collapse; }
+  .heur-table th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .heur-table td { padding: 13px 14px; border-bottom: 1px solid var(--border); font-size: 13.5px; vertical-align: top; }
+  .heur-table tr:last-child td { border-bottom: none; }
+  .heur-table tr:hover td { background: rgba(255,255,255,.02); }
+  .score-pill { display: inline-block; width: 36px; height: 36px; line-height: 36px; text-align: center; border-radius: 50%; font-weight: 700; font-size: 14px; }
+  .score-pill.s3 { background: rgba(245,158,66,.15); color: var(--warn); }
+  .score-pill.s4 { background: rgba(245,158,66,.12); color: var(--warn); }
+  .score-pill.s5 { background: rgba(52,211,153,.12); color: var(--ok); }
+  .score-pill.s7 { background: rgba(52,211,153,.18); color: var(--ok); }
+  .score-pill.s8 { background: rgba(52,211,153,.22); color: var(--ok); }
+
+  /* RECS */
+  .recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .rec-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; display: flex; gap: 16px; align-items: flex-start; }
+  .rec-num { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--border); line-height: 1; flex-shrink: 0; width: 36px; }
+  .rec-content h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .rec-content p { font-size: 13px; color: var(--muted); }
+
+  .strengths { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 14px; margin-bottom: 0; }
+  .strength-card { background: rgba(52,211,153,.07); border: 1px solid rgba(52,211,153,.2); border-radius: 10px; padding: 16px 18px; }
+  .strength-card h4 { font-size: 13px; font-weight: 600; color: var(--ok); margin-bottom: 4px; }
+  .strength-card p { font-size: 13px; color: var(--muted); }
+
+  footer { text-align: center; padding: 32px 24px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .hero-stats { gap: 24px; }
+    .score-row { flex-direction: column; }
+    h2 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="container">
+    <div class="hero-label">UX/UI Аудит · Кейс 1</div>
+    <h1>Аудит интерфейса<br><span>tulsu.ru</span></h1>
+    <p class="hero-sub">Анализ пользовательского опыта сайта Тульского государственного университета</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-val ok">82</div><div class="stat-label">Общий балл / 100</div></div>
+      <div class="stat"><div class="stat-val warn">4</div><div class="stat-label">Найдено проблем</div></div>
+      <div class="stat"><div class="stat-val ok">6</div><div class="stat-label">Рекомендаций</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ОЦЕНКА -->
+<section>
+  <div class="container">
+    <div class="section-tag">Общая оценка</div>
+    <h2>Сводный UX-показатель</h2>
+    <div class="score-row">
+      <div class="ring-wrap">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="58" fill="none" stroke="#2a3047" stroke-width="10"/>
+          <circle cx="70" cy="70" r="58" fill="none" stroke="#34d399" stroke-width="10"
+            stroke-dasharray="364" stroke-dashoffset="65" stroke-linecap="round"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-num">82</div>
+          <div class="ring-max">из 100</div>
+        </div>
+      </div>
+      <div class="score-bars">
+        <div class="bar-item">
+          <div class="bar-label"><span>Навигация и структура</span><span>85/100</span></div>
+          <div class="bar-track"><div class="bar-fill high" style="width:85%"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label"><span>Читаемость и типографика</span><span>80/100</span></div>
+          <div class="bar-track"><div class="bar-fill high" style="width:80%"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label"><span>Мобильная версия</span><span>78/100</span></div>
+          <div class="bar-track"><div class="bar-fill mid" style="width:78%"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label"><span>Доступность (a11y)</span><span>72/100</span></div>
+          <div class="bar-track"><div class="bar-fill mid" style="width:72%"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label"><span>Персонализация по аудитории</span><span>88/100</span></div>
+          <div class="bar-track"><div class="bar-fill high" style="width:88%"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label"><span>Поиск и поступление</span><span>90/100</span></div>
+          <div class="bar-track"><div class="bar-fill high" style="width:90%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- СИЛЬНЫЕ СТОРОНЫ -->
+<section>
+  <div class="container">
+    <div class="section-tag">Сильные стороны</div>
+    <h2>Что сделано хорошо</h2>
+    <div class="strengths">
+      <div class="strength-card">
+        <h4>Сегментация аудитории</h4>
+        <p>Чёткое разделение на разделы: абитуриентам, студентам, сотрудникам, партнёрам. Пользователь сразу попадает в нужный контекст.</p>
+      </div>
+      <div class="strength-card">
+        <h4>Личный кабинет</h4>
+        <p>Есть отдельный ЛК (lk.tsu.tula.ru) для студентов и портал приёмной комиссии — не нужно искать информацию вручную.</p>
+      </div>
+      <div class="strength-card">
+        <h4>Раздел для абитуриентов</h4>
+        <p>Отдельный сайт abitur71.tsu.tula.ru с приёмной кампанией, сроками, направлениями — всё структурировано.</p>
+      </div>
+      <div class="strength-card">
+        <h4>Актуальность новостей</h4>
+        <p>Новостная лента обновляется ежедневно, события датированы — нет устаревшего контента на главной.</p>
+      </div>
+      <div class="strength-card">
+        <h4>Контактная информация</h4>
+        <p>Телефоны, адрес, горячая линия выделены и доступны на каждой странице. Приёмная комиссия с отдельным номером 8-800.</p>
+      </div>
+      <div class="strength-card">
+        <h4>Яндекс.Метрика</h4>
+        <p>Аналитика подключена, данные о поведении пользователей собираются — есть база для дальнейшей оптимизации.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- JOURNEY MAP -->
+<section>
+  <div class="container">
+    <div class="section-tag">Карта пользовательского пути</div>
+    <h2>Customer Journey Map — абитуриент</h2>
+    <p style="color:var(--muted);margin-bottom:24px;font-size:14px;">Нажмите на шаг, чтобы увидеть детали.</p>
+    <div class="journey" id="journey">
+
+      <div class="step" onclick="selectStep(this)">
+        <div class="step-head"><div class="step-icon">🔍</div><div class="step-name">Поиск</div></div>
+        <div class="step-emotion"><div class="emotion-bar" style="background:#34d399"></div></div>
+        <div class="step-body"><ul>
+          <li>Находит сайт через поисковик — SEO настроен</li>
+          <li>Первый экран чёткий, есть навигация по аудиториям</li>
+          <li class="bad">Два домена (tsu.tula.ru и tulsu.ru) — лёгкая путаница</li>
+        </ul></div>
+      </div>
+
+      <div class="step" onclick="selectStep(this)">
+        <div class="step-head"><div class="step-icon">🏠</div><div class="step-name">Главная</div></div>
+        <div class="step-emotion"><div class="emotion-bar" style="background:#34d399"></div></div>
+        <div class="step-body"><ul>
+          <li>Современный дизайн, чёткая структура блоков</li>
+          <li>Актуальные новости, события, баннеры</li>
+          <li class="bad">Слайдер содержит много баннеров — часть теряется</li>
+        </ul></div>
+      </div>
+
+      <div class="step" onclick="selectStep(this)">
+        <div class="step-head"><div class="step-icon">📋</div><div class="step-name">Специальности</div></div>
+        <div class="step-emotion"><div class="emotion-bar" style="background:#f59e42"></div></div>
+        <div class="step-body"><ul>
+          <li>167 направлений — есть полный список</li>
+          <li class="bad">Фильтрация по направлениям минимальна</li>
+          <li class="bad">Нет сравнения программ рядом</li>
+        </ul></div>
+      </div>
+
+      <div class="step" onclick="selectStep(this)">
+        <div class="step-head"><div class="step-icon">📝</div><div class="step-name">Поступление</div></div>
+        <div class="step-emotion"><div class="emotion-bar" style="background:#34d399"></div></div>
+        <div class="step-body"><ul>
+          <li>Отдельный портал abitur71 — удобно и логично</li>
+          <li>Есть инструкция, сроки, минимальные баллы</li>
+          <li>Ссылка на Госуслуги присутствует</li>
+        </ul></div>
+      </div>
+
+      <div class="step" onclick="selectStep(this)">
+        <div class="step-head"><div class="step-icon">✅</div><div class="step-name">Мониторинг</div></div>
+        <div class="step-emotion"><div class="emotion-bar" style="background:#f59e42"></div></div>
+        <div class="step-body"><ul>
+          <li>Личный кабинет абитуриента существует</li>
+          <li class="bad">UX личного кабинета требует отдельного аудита</li>
+          <li class="bad">Статус зачисления не всегда понятен без звонка</li>
+        </ul></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ПРОБЛЕМЫ -->
+<section>
+  <div class="container">
+    <div class="section-tag">Выявленные проблемы</div>
+    <h2>Области для улучшения</h2>
+    <div class="issues-grid">
+
+      <div class="issue-card">
+        <div class="issue-top">
+          <div class="issue-title">Два домена без редиректа</div>
+          <div class="badge warn">Важно</div>
+        </div>
+        <div class="issue-desc">Сайт доступен по tsu.tula.ru и tulsu.ru одновременно. Пользователи и поисковики получают разные версии, что создаёт путаницу и дублирование.</div>
+        <div class="issue-fix"><strong>Рекомендация</strong>Настроить 301-редирект со старого домена на основной. Выбрать один canonical URL.</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-top">
+          <div class="issue-title">Отсутствие фильтров специальностей</div>
+          <div class="badge warn">Важно</div>
+        </div>
+        <div class="issue-desc">При выборе из 167 направлений нет удобной фильтрации по форме обучения, стоимости, баллам ЕГЭ. Пользователь вынужден листать длинный список.</div>
+        <div class="issue-fix"><strong>Рекомендация</strong>Добавить интерактивные фильтры: форма обучения, институт, минимальный балл, стоимость. Поиск по названию направления.</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-top">
+          <div class="issue-title">Доступность (WCAG)</div>
+          <div class="badge warn">Важно</div>
+        </div>
+        <div class="issue-desc">Некоторые элементы не соответствуют WCAG 2.1: отдельные изображения без alt-атрибутов, недостаточный контраст в цветных блоках новостей.</div>
+        <div class="issue-fix"><strong>Рекомендация</strong>Провести проверку через WAVE или axe DevTools, добавить alt-теги, скорректировать контраст до уровня AA (4.5:1).</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-top">
+          <div class="issue-title">Мобильный поиск по сайту</div>
+          <div class="badge low">Умеренно</div>
+        </div>
+        <div class="issue-desc">На мобильных устройствах строка поиска менее заметна, иногда перекрывается другими элементами. Поисковые подсказки не всегда работают корректно.</div>
+        <div class="issue-fix"><strong>Рекомендация</strong>Вынести поиск в первый экран на мобильной версии, добавить автодополнение с популярными запросами (расписание, поступление, общежитие).</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ЭВРИСТИКИ -->
+<section>
+  <div class="container">
+    <div class="section-tag">Эвристики Нильсена</div>
+    <h2>Оценка по 10 принципам</h2>
+    <div style="overflow-x:auto;">
+    <table class="heur-table">
+      <thead>
+        <tr><th>Эвристика</th><th>Оценка</th><th>Комментарий</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Видимость состояния системы</td><td><span class="score-pill s7">7</span></td><td style="color:var(--muted)">Хлебные крошки присутствуют, активный раздел выделен в меню</td></tr>
+        <tr><td>Соответствие реальному миру</td><td><span class="score-pill s8">8</span></td><td style="color:var(--muted)">Терминология понятна, разделы названы по-человечески</td></tr>
+        <tr><td>Управление и свобода действий</td><td><span class="score-pill s7">7</span></td><td style="color:var(--muted)">Есть навигация назад, хлебные крошки, ссылка на главную</td></tr>
+        <tr><td>Согласованность и стандарты</td><td><span class="score-pill s7">7</span></td><td style="color:var(--muted)">Основные разделы выглядят единообразно, отдельные субсайты отличаются</td></tr>
+        <tr><td>Предотвращение ошибок</td><td><span class="score-pill s5">5</span></td><td style="color:var(--muted)">Формы с базовой валидацией, но подсказки при заполнении минимальны</td></tr>
+        <tr><td>Узнаваемость, а не запоминание</td><td><span class="score-pill s8">8</span></td><td style="color:var(--muted)">Иконки с подписями, разделы логично сгруппированы</td></tr>
+        <tr><td>Гибкость и эффективность</td><td><span class="score-pill s7">7</span></td><td style="color:var(--muted)">Быстрые ссылки на популярные разделы есть на главной</td></tr>
+        <tr><td>Эстетика и минимализм</td><td><span class="score-pill s7">7</span></td><td style="color:var(--muted)">Современный дизайн без избыточного шума, но слайдер перегружен</td></tr>
+        <tr><td>Помощь при ошибках</td><td><span class="score-pill s5">5</span></td><td style="color:var(--muted)">Страница 404 есть, но навигация с неё минимальна</td></tr>
+        <tr><td>Документация и помощь</td><td><span class="score-pill s8">8</span></td><td style="color:var(--muted)">FAQ, раздел вопрос-ответ, контакты приёмной комиссии — всё есть</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- РЕКОМЕНДАЦИИ -->
+<section>
+  <div class="container">
+    <div class="section-tag">Рекомендации</div>
+    <h2>Приоритетные улучшения</h2>
+    <div class="recs">
+      <div class="rec-card"><div class="rec-num">01</div><div class="rec-content"><h3>Унификация доменов</h3><p>301-редирект с tsu.tula.ru на tulsu.ru (или наоборот), единый canonical URL для SEO и удобства пользователей.</p></div></div>
+      <div class="rec-card"><div class="rec-num">02</div><div class="rec-content"><h3>Фильтры для выбора специальностей</h3><p>Интерактивный фильтр по форме обучения, институту, баллам ЕГЭ и стоимости поможет абитуриенту найти нужное за 30 секунд, а не за 10 минут.</p></div></div>
+      <div class="rec-card"><div class="rec-num">03</div><div class="rec-content"><h3>WCAG 2.1 AA соответствие</h3><p>Аудит через WAVE/axe, добавление alt-тегов, проверка контрастности — это и юридическое требование для государственных сайтов.</p></div></div>
+      <div class="rec-card"><div class="rec-num">04</div><div class="rec-content"><h3>Поиск с автодополнением</h3><p>Топ-20 популярных запросов (расписание, зачисление, общежитие) как подсказки — снижает нагрузку на пользователя и число отказов.</p></div></div>
+      <div class="rec-card"><div class="rec-num">05</div><div class="rec-content"><h3>Улучшение страницы 404</h3><p>Добавить быстрые ссылки на популярные разделы и поисковую строку прямо на странице ошибки — удержит пользователя на сайте.</p></div></div>
+      <div class="rec-card"><div class="rec-num">06</div><div class="rec-content"><h3>A/B тест главной страницы</h3><p>Протестировать вариант с сокращённым слайдером и вынесенным блоком «Поступление 2026» — предположительно снизит показатель отказов для абитуриентов.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>UX/UI Аудит сайта <a href="https://tulsu.ru" target="_blank">tulsu.ru</a> · Кейс 1 · ЦК «Веб-разработка» · ТулГУ, 2026</p>
+    <p style="margin-top:6px;color:#4a5168;">Инструменты: Heuristic Evaluation · WAVE · Customer Journey Mapping · Яндекс.Вебмастер</p>
+  </div>
+</footer>
+
+<script>
+  function selectStep(el) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+  }
+  document.querySelector('.step').classList.add('active');
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.bar-fill').forEach(b => {
+      const w = b.style.width; b.style.width = '0';
+      setTimeout(() => b.style.width = w, 200);
+    });
+  });
+</script>
+</body>
+</html>
